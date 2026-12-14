@@ -79,5 +79,5 @@ class TableWidget(QtWidget.QTableWidget):
         # self.resizeRowsToContents()
 
         width_pix = self.horizontalHeader().length() + self.verticalHeader().width() + 20
-        self.setMaximumWidth(width_pix)
+        # self.setMaximumWidth(width_pix)
         self.setMinimumWidth(width_pix)

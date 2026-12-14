@@ -93,7 +93,7 @@ class View(QtWidget.QDialog):
     def display(self, df):
         self.table.display(df)
         self.filterBank.display(df)
-        self.setMaximumWidth(self.table.width() + 20)
+        # self.setMaximumWidth(self.table.width() + 20)
 
     def create_layout(self, title, num):
         self.button = QtWidget.QPushButton("Show/hide Columns")

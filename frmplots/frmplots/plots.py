@@ -284,7 +284,7 @@ def borderplot(x, y, *args, **kwargs):
     return ax, xh, yh
 
 
-def create_colorbar(cmap, norm=None, vmin=None, vmax=None, dates=False, fmt=None) -> mpl.colorbar.Colorbar:
+def create_colorbar(cmap, norm=None, vmin=None, vmax=None, dates=False, fmt=None, **kwargs) -> mpl.colorbar.Colorbar:
     """Create a colorbar when matplotlib refuses to
 
     Creating a colorbar is usually as simple as calling `plt.colorbar()`. Occasionaly
@@ -329,7 +329,8 @@ def create_colorbar(cmap, norm=None, vmin=None, vmax=None, dates=False, fmt=None
     norm = norm or Normalize(vmin, vmax)
 
     cmappable = ScalarMappable(norm=norm, cmap=cmap)
-    return plt.colorbar(cmappable, ax=plt.gca(), format=fmt)
+    ax = kwargs.pop('ax', plt.gca())
+    return plt.colorbar(cmappable, ax=ax, format=fmt, **kwargs)
 
 
 def densityPlot(x,y, xBins, yBins, *args, **kwargs):
@@ -596,7 +597,8 @@ def mark_weekends(timestamps, tz='UTC'):
 
 
 def mark_alternate_time_intervals(timestamps, freq, start=None, label=None):
-    t1 = start or min(timestamps).round(freq)
+    #Why is this the right way to round to nearest month?
+    t1 = start or min(timestamps).to_period(freq).to_timestamp()
     t2 = max(timestamps)
 
     delta = pd.to_timedelta(freq)
@@ -1053,15 +1055,18 @@ def plot_with_gaps(x, y, *args, gap_size=None, func=plt.plot, **kwargs):
     ------
     If the x value is in datetime format, gap_size should be be pd.to_timedelta()
     object
+
+    TODO
+    ------
+    check that x is in ascending order
     """
     if gap_size is None:
         gap_size = .01 * (np.max(x) - np.min(x))
 
     diff = np.diff(x)
     #casting works around issues with dates
-    # peaks = plateau(diff.astype(float) > gap_size, .5)
-    peaks = plateau(diff > gap_size, .5)
-
+    peaks = plateau(np.fabs(diff.astype(float)) > gap_size, .5)
+    # peaks = plateau(diff > gap_size, .5)
     if len(peaks) == 0:
         peaks = [ [0, len(x)] ]
     else:

@@ -23,8 +23,9 @@ Timer()
 @author: fergal
 """
 
+from dateutil.relativedelta import relativedelta
 from ipdb import set_trace as idebug
-from typing import Any
+from typing import Any, Iterable
 from glob import glob
 import pandas as pd
 import numpy as np
@@ -33,6 +34,7 @@ import inspect
 import math
 import os
 import re
+
 
 
 
@@ -304,6 +306,88 @@ class MonkeyPatch:
         setattr(self.object, self.name, self.pre_patch_value)
 
 
+def make_month_series(start: str|pd.Timestamp|Iterable, end:str|pd.Timestamp =None):
+    """Make a series of date times separated by 1 calendar month
+
+    Pandas makes it hard to create a timeseries of month values,
+    because calendar months are of uneven durations. But sometimes
+    that's exactly what I want. This function creates such a
+    timeseries.
+
+    Inputs
+    ---------
+    start
+        First date in sequence, or an array of dates
+    end Last date in sequence
+
+    `start` and `end` can be either timestamps or dates in string format.
+    Optionally, `start` can be an array of dates, in which case the `end`
+    keyword is ignored and the last element of the array is treated as
+    the end value
+
+    Returns
+    ----------
+    A pandas series of Timestamps
+
+
+    Examples
+    -------------
+    make_month_series("2011-01-01", "2011-12-31")
+    2011-01-01
+    2011-02-01
+    ...
+    2011-12-01
+
+    First date returned is equal to start, last date is less than or equal
+    to start.
+
+    make_month_series("2011-01-01", "2012-01-01")
+    2011-01-01
+    2011-02-01
+    ...
+    2011-12-01
+    2012-01-01
+
+    make_month_series("2011-01-15 14:00", "2012-01-01")
+    2011-01-15 14:00
+    2011-02-15 14:00
+    ...
+
+    #Invalid months are rounded down. Leap years are respected
+    make_month_series("2011-01-31", "2012-01-01")
+    2011-01-31
+    2011-02-28
+    2011-03-31
+    2011-04-30
+
+
+    """
+    start = pd.to_datetime(start)
+    end = pd.to_datetime(end)
+
+    if pd.isnull(end):
+        if not hasattr(start, '__len__'):
+            raise ValueError("If start is a single date, must supply end")
+        try:
+            end = start.iat[-1]
+            start = start.iat[0]
+        except AttributeError:
+            end = start[-1]
+            start = start[0]
+
+
+    i = 0
+    out = []
+    date = start
+    dmonth = relativedelta(months=1)
+    while date <= end - dmonth :
+        date = start + i * dmonth
+        out.append(date)
+        i += 1
+
+    return pd.Series(out)
+
+
 def multi_merge(*args, on):
     """Merge mutilple dataframe on a common key
 
@@ -505,7 +589,7 @@ def printh(num:float, unit:str = None) -> str:
     return text
 
 
-def set_datetime_cols(df: pd.Dataframe, **kwargs) -> pd.DataFrame:
+def set_datetime_cols(df: pd.DataFrame, **kwargs) -> pd.DataFrame:
     """Set all date-like string columns in a dataframe to DateTime types
 
     When reading in a dataframe from a csv file, dates are read in as strings

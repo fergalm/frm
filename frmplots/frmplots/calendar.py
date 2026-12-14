@@ -11,6 +11,42 @@ import numpy as np
 
 import frmplots.plots as fplots
 
+
+def get_month_starts(year:int) -> np.ndarray:
+    """Returns day of year of the first day of each month
+
+    Inputs
+    --------
+    year
+        (int) Needed to decide if this year is a leap year
+
+    Returns
+    ---------
+    A numpy array of 12 integers
+    """
+    days_per_month = np.array([0, 31, 28, 31,
+                                  30, 31, 30,
+                                  31, 31, 30,
+                                  31, 30,])
+
+    month_start = np.cumsum(days_per_month) + 1
+
+    if is_leap_year(year):
+        month_start[2:] +=1
+    return month_start
+
+
+def is_leap_year(year):
+    if year %4 == 0:
+        if year % 100 == 0:
+            if year % 400 == 0:
+                return True
+            return False
+        return True
+    return False
+
+
+
 def imshow_year(date, value, cmap='Blues', norm=None, fmt="%g", vmin=None, vmax=None, ncolor=7, fontsize=6, drop_duplicates=False):
     """
     Show an array of one value per year as a heatmap.
